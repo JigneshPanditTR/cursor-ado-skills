@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PERSONAL_ACCESS_TOKEN}",
+        "npm_config_registry": "https://registry.npmjs.org/"
+      }
+    },
+    "azure-devops": {
+      "command": "npx",
+      "args": ["-y", "cursor-azure-devops-mcp"],
+      "env": {
+        "AZURE_DEVOPS_ORG_URL": "https://dev.azure.com/your-org",
+        "AZURE_DEVOPS_PROJECT": "Your Project Name",
+        "AZURE_DEVOPS_TOKEN": "${AZURE_DEVOPS_TOKEN}",
+        "npm_config_registry": "https://registry.npmjs.org/"
+      }
+    }
+  }
+}

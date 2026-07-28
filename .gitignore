@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Secrets — never commit
+.cursor/mcp.json
+config/project.json
+.env
+.env.*
+
+# Local notes
+*.local.md

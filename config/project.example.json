@@ -1,0 +1,15 @@
+{
+  "defaultTargetBranch": "develop",
+  "githubOwner": "your-org",
+  "githubRepo": "your-repo",
+  "adoOrgUrl": "https://dev.azure.com/your-org",
+  "adoProject": "Your Project Name",
+  "adoWorkItemUrlTemplate": "https://dev.azure.com/your-org/Your%20Project/_workitems/edit/{id}",
+  "excludedCommitPaths": [
+    ".cursor/",
+    ".env",
+    "node_modules/",
+    "dist/",
+    "out-tsc/"
+  ]
+}

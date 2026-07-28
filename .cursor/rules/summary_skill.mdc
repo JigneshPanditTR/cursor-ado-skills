@@ -1,0 +1,93 @@
+---
+description: Summarize one or more ADO work items into short self-evaluation paragraphs (issue + resolution). Use when the user provides ADO ticket ID(s) and asks for a work summary.
+alwaysApply: false
+---
+
+# ADO Work Summary Skill
+
+Use this workflow when the user gives **one or more ADO work item IDs** and asks for a summary of work done.
+
+## Invocation
+
+- **Input:** Single or multiple ticket IDs — e.g. `908302`, `AB#908302`, or `AB#908302, AB#905881, 921900` (comma, space, or newline separated).
+- **Output:** One short paragraph **per ticket** (default), each starting with **`AB#<id> - <title>:`** followed by issue + resolution.
+- **Tone:** First person (`I fixed…`, `I traced…`) — suitable for self-evaluation or status notes.
+- **Combined mode:** Only when the user explicitly asks (e.g. *"combine into one paragraph"*) — merge all tickets into a single paragraph; still lead with the primary ticket's `AB#<id> - <title>:` or list all ids at the start.
+
+## Workflow
+
+1. **Parse all IDs** from the user message (strip `AB#`, dedupe, preserve user order).
+2. **For each ID in parallel** (batch MCP / `gh` calls where possible):
+   - **Fetch work item** via `azure_devops_work_item`.
+     - Read: `System.Title`, `System.WorkItemType`, `System.State`, `Microsoft.VSTS.TCM.ReproSteps`, `System.Description`.
+   - **Fetch comments** via `azure_devops_work_item_comments`.
+     - Prioritize comments by the assignee or implementer (look for **Root Cause**, **Solution**, code snippets).
+     - Use QA comments only to understand the fix — do not quote them in the paragraph unless the user asks.
+   - **Find linked PR** via `azure_devops_work_item_links` (`ArtifactLink` → `GitHub Pull Request`).
+   - **Fetch PR details** (if linked):
+     - Prefer `gh pr view <n> --repo <owner>/<repo> --json title,body,files,reviews` (read `githubOwner` and `githubRepo` from `config/project.json` when present).
+     - Fall back to GitHub MCP if `gh` is unavailable.
+3. **Synthesize** one paragraph per ticket.
+
+## Output format
+
+### Single ticket
+
+- **One paragraph** (3–5 sentences after the lead-in).
+- **Must start with:** `AB#<id> - <System.Title>:` then a space and the summary text.
+- **Body structure:** What was broken → root cause → how you fixed it.
+
+### Multiple tickets (default)
+
+- **One paragraph per ticket**, separated by a **blank line**.
+- Each paragraph **must start with** `AB#<id> - <System.Title>:`.
+- Process tickets in the **order the user listed them**.
+- Do **not** use bullet lists or tables unless the user asks.
+
+### Combined mode (explicit request only)
+
+- Single paragraph starting with all ticket leads or the first `AB#<id> - <title>:`.
+- Weave issue/resolution across tickets without repeating the same lead-in format for every id.
+
+### Do include
+
+- Lead-in: `AB#<id> - <title>:` on every paragraph (default mode).
+- The problem from the user's perspective.
+- Root cause (from ADO comment or PR if documented).
+- Your fix approach (e.g. `ViewChild`, focus restore, guard, API change).
+
+### Do not include (unless the user explicitly asks)
+
+- PR number, merge status, or GitHub link.
+- Reviewer names, approval count, or review outcomes.
+- CI/Snyk/test pass/fail status.
+- QA sign-off or environment details.
+- Bullet lists, tables, or long file-change inventories.
+
+## Example output (single — AB#908302)
+
+AB#908302 - Focus Not Set While Press Close Button of Add/Edit Header Section Modal Using Keyboard: When users opened the Add/Edit Header Section modal from the dashboard editor and closed it with the keyboard (Close, Cancel, or Done), focus was not returned to the Edit Header Section button, so keyboard users could not continue tabbing through the page. I traced this to missing focus restoration in JavaScript after the modal closed. I fixed it by adding a `ViewChild` reference to the edit button and a `restoreFocusToEditButton()` method that returns focus after a short delay when the modal is dismissed.
+
+## Example output (multiple)
+
+AB#908302 - Focus Not Set While Press Close Button of Add/Edit Header Section Modal Using Keyboard: When users opened the Add/Edit Header Section modal … I fixed it by adding a `ViewChild` reference to the edit button and a `restoreFocusToEditButton()` method that returns focus after a short delay when the modal is dismissed.
+
+AB#905881 - <Title from ADO>: <Issue and resolution paragraph for second ticket.>
+
+## Errors
+
+- **One ID fails:** Output an error line for that id (`AB#<id> - Unable to fetch: <reason>`); continue with remaining ids.
+- **No PR linked:** Summarize from ADO fields and comments only.
+- **GitHub inaccessible:** Summarize from ADO; note PR could not be fetched for that ticket.
+- **No solution comment:** Infer from PR diff/files if available; otherwise note missing context for that id.
+
+## MCP tool reference
+
+| Step | Tool |
+|------|------|
+| Work item | `azure_devops_work_item` |
+| Comments | `azure_devops_work_item_comments` |
+| PR link | `azure_devops_work_item_links` |
+| PR details | `gh pr view` or GitHub MCP `get_pull_request` |
+
+Always read MCP tool schemas before calling. Batch independent fetches in parallel when summarizing multiple IDs.
